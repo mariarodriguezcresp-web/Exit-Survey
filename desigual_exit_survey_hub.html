@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desigual · Exit Survey Hub</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- QRious (lightweight canvas QR generator) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Font Awesome for crisp icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            desigual: {
+              red: '#E62E2D',
+              yellow: '#FFE600',
+              lime: '#B9F227',
+              dark: '#0D0D0D',
+              light: '#F7F6F2',
+            }
+          },
+          boxShadow: {
+            'editorial': '8px 8px 0px 0px rgba(13,13,13,1)',
+            'editorial-sm': '4px 4px 0px 0px rgba(13,13,13,1)',
+            'editorial-hover': '10px 10px 0px 0px rgba(13,13,13,1)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F7F6F2;
+      color: #0D0D0D;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Editorial magazine subtle grid pattern */
+    .bg-editorial-grid {
+      background-image: radial-gradient(rgba(13, 13, 13, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Smooth transitions */
+    .tab-panel {
+      animation: fadeIn 0.28s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #F7F6F2; }
+    ::-webkit-scrollbar-thumb { background: #0D0D0D; border-radius: 9999px; }
+
+    /* Dropzone active state */
+    .dropzone-active {
+      border-color: #E62E2D !important;
+      background-color: rgba(230, 46, 45, 0.08) !important;
+    }
+  </style>
+</head>
+<body class="bg-editorial-grid min-h-screen flex flex-col">
+
+  <!-- Toast / Custom Notification Container (No alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header & Navigation -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-2 border-desigual-dark">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('qr')">
+            <div class="w-10 h-10 bg-desigual-dark text-white rounded-xl flex items-center justify-center font-display font-bold text-xl border-2 border-desigual-dark shadow-editorial-sm">
+              D
+            </div>
+            <div>
+              <h1 class="font-display font-bold text-lg sm:text-xl leading-none tracking-tight flex items-center gap-2">
+                <span>Desigual</span>
+                <span class="inline-block px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-desigual-lime text-desigual-dark border border-desigual-dark rounded-full">Exit Hub</span>
+              </h1>
+              <p class="text-[11px] font-medium text-neutral-500 mt-0.5">Cultura &amp; Talento · Iberia</p>
+            </div>
+          </div>
+          <!-- Mobile quick badge -->
+          <span class="sm:hidden inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-desigual-yellow border border-desigual-dark">
+            <span class="w-1.5 h-1.5 rounded-full bg-desigual-red"></span> 100% Anónimo
+          </span>
+        </div>
+
+        <!-- Main 3-Tab Navigation -->
+        <nav class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" aria-label="Navegación principal">
+          <button
+            id="nav-qr"
+            onclick="switchTab('qr')"
+            class="nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold border-2 border-desigual-dark transition-all flex items-center gap-2 bg-desigual-dark text-white shadow-editorial-sm"
+          >
+            <i class="fa-solid fa-qrcode"></i>
+            <span>Tarjeta QR</span>
+          </button>
+
+          <button
+            id="nav-survey"
+            onclick="switchTab('survey')"
+            class="nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold border-2 border-desigual-dark transition-all flex items-center gap-2 bg-white text-desigual-dark hover:bg-desigual-yellow"
+          >
+            <i class="fa-solid fa-clipboard-question"></i>
+            <span>Encuesta Anónima</span>
+          </button>
+
+          <button
+            id="nav-admin"
+            onclick="switchTab('admin')"
+            class="nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold border-2 border-desigual-dark transition-all flex items-center gap-2 bg-white text-desigual-dark hover:bg-desigual-lime"
+          >
+            <i class="fa-solid fa-lock" id="nav-admin-icon"></i>
+            <span>Admin</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: GENERADOR DE TARJETA QR (VISTA PRINCIPAL)           -->
+    <!-- ========================================================= -->
+    <section id="tab-qr" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Left Column: Live Editorial QR Card Preview -->
+        <div class="lg:col-span-6 flex flex-col items-center">
+          <div class="w-full max-w-[440px]">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-widest bg-white px-3 py-1 rounded-full border-2 border-desigual-dark">
+                Vista previa · 1:1 Editorial
+              </span>
+              <span class="text-xs font-semibold text-neutral-600">Lista para imprimir</span>
+            </div>
+
+            <!-- Live Card Container -->
+            <div
+              id="qr-card-preview"
+              class="relative w-full aspect-square rounded-[28px] overflow-hidden border-2 border-desigual-dark shadow-editorial bg-neutral-900 select-none"
+            >
+              <!-- Background Layer (Image or Editorial Gradient) -->
+              <img
+                id="card-bg-img"
+                src=""
+                alt="Fondo editorial"
+                class="absolute inset-0 w-full h-full object-cover hidden"
+              />
+              <div
+                id="card-bg-default"
+                class="absolute inset-0 w-full h-full"
+                style="background: radial-gradient(circle at 20% 20%, #E62E2D 0%, transparent 50%), radial-gradient(circle at 80% 15%, #FFE600 0%, transparent 45%), radial-gradient(circle at 50% 85%, #B9F227 0%, transparent 55%), linear-gradient(135deg, #1a1a1a 0%, #3d2c2e 100%);"
+              >
+                <!-- Editorial Magazine Typography Overlay in default bg -->
+                <div class="absolute inset-0 flex flex-col justify-between p-6 opacity-25 pointer-events-none overflow-hidden">
+                  <div class="font-display font-bold text-7xl sm:text-8xl tracking-tighter text-white leading-none -ml-2 -mt-2">
+                    SS26
+                  </div>
+                  <div class="font-display font-bold text-6xl sm:text-7xl tracking-tighter text-desigual-yellow leading-none self-end -mr-2 -mb-1">
+                    FUN
+                  </div>
+                </div>
+              </div>
+
+              <!-- Subtle Dark Overlay for Legibility -->
+              <div
+                id="card-overlay"
+                class="absolute inset-0 bg-black/40 transition-opacity duration-200"
+              ></div>
+
+              <!-- Top Editable Title -->
+              <div class="absolute top-0 left-0 right-0 pt-7 sm:pt-9 px-6 text-center z-10">
+                <h2
+                  id="card-title-display"
+                  class="font-display font-bold text-white text-xl sm:text-2xl tracking-wider uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] break-words"
+                >
+                  EXIT SURVEY IBERIA
+                </h2>
+              </div>
+
+              <!-- Center QR White Rounded Box -->
+              <div class="absolute inset-0 flex items-center justify-center z-10 pt-8">
+                <div class="bg-white p-4 sm:p-5 rounded-3xl shadow-2xl border-2 border-white/80 flex items-center justify-center">
+                  <canvas id="qr-canvas" class="block"></canvas>
+                </div>
+              </div>
+
+              <!-- Bottom tiny editorial tag -->
+              <div class="absolute bottom-4 left-0 right-0 text-center z-10">
+                <span class="text-[10px] font-bold tracking-[0.22em] uppercase text-white/85 bg-black/35 backdrop-blur-sm px-3 py-1 rounded-full">
+                  Desigual · Escanea para opinar
+                </span>
+              </div>
+            </div>
+
+            <!-- Primary Actions under Card -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+              <button
+                onclick="downloadCardPNG()"
+                class="w-full py-3.5 px-5 rounded-2xl bg-desigual-red text-white font-bold text-sm border-2 border-desigual-dark shadow-editorial-sm hover:translate-y-[-2px] hover:shadow-editorial active:translate-y-0 transition-all flex items-center justify-center gap-2"
+              >
+                <i class="fa-solid fa-download"></i>
+                <span>Descargar PNG</span>
+              </button>
+
+              <button
+                onclick="switchTab('survey')"
+                class="w-full py-3.5 px-5 rounded-2xl bg-desigual-yellow text-desigual-dark font-bold text-sm border-2 border-desigual-dark shadow-editorial-sm hover:translate-y-[-2px] hover:shadow-editorial active:translate-y-0 transition-all flex items-center justify-center gap-2"
+              >
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                <span>Probar encuesta</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Customization Controls -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial p-6 sm:p-7">
+            <div class="flex items-start justify-between gap-4 mb-5">
+              <div>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-tight">Personaliza tu tarjeta</h2>
+                <p class="text-sm text-neutral-600 mt-1">
+                  Sube una foto editorial de campaña, ajusta el título y genera un QR funcional vinculado a la encuesta anónima.
+                </p>
+              </div>
+              <div class="hidden sm:flex w-11 h-11 rounded-2xl bg-desigual-lime border-2 border-desigual-dark items-center justify-center shrink-0">
+                <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+              </div>
+            </div>
+
+            <!-- Control 1: Editable Title -->
+            <div class="mb-5">
+              <label for="card-title-input" class="block text-xs font-bold uppercase tracking-wider mb-2">
+                Título superior de la tarjeta
+              </label>
+              <input
+                type="text"
+                id="card-title-input"
+                value="EXIT SURVEY IBERIA"
+                maxlength="42"
+                oninput="updateCardTitle(this.value)"
+                placeholder="Ej: EXIT SURVEY IBERIA"
+                class="w-full px-4 py-3 rounded-xl border-2 border-desigual-dark bg-desigual-light font-bold text-sm focus:outline-none focus:ring-2 focus:ring-desigual-red"
+              />
+            </div>
+
+            <!-- Control 2: Drag & Drop Background Image Upload -->
+            <div class="mb-5">
+              <label class="block text-xs font-bold uppercase tracking-wider mb-2">
+                Imagen de fondo (estilo revista)
+              </label>
+              <div
+                id="dropzone"
+                onclick="document.getElementById('bg-file-input').click()"
+                class="border-2 border-dashed border-desigual-dark rounded-2xl p-6 text-center cursor-pointer bg-desigual-light hover:bg-desigual-yellow/30 transition-colors"
+              >
+                <input
+                  type="file"
+                  id="bg-file-input"
+                  accept="image/*"
+                  class="hidden"
+                  onchange="handleBgUpload(event)"
+                />
+                <div class="w-12 h-12 rounded-2xl bg-white border-2 border-desigual-dark flex items-center justify-center mx-auto mb-3 shadow-editorial-sm">
+                  <i class="fa-solid fa-image text-xl text-desigual-red"></i>
+                </div>
+                <p class="font-bold text-sm">Haz clic o arrastra tu imagen aquí</p>
+                <p class="text-xs text-neutral-500 mt-1">JPG, PNG o WebP · Recomendado formato cuadrado</p>
+              </div>
+              <div class="flex items-center justify-between mt-2">
+                <span id="bg-filename" class="text-xs font-medium text-neutral-500 truncate max-w-[70%]">
+                  Fondo editorial por defecto (SS26)
+                </span>
+                <button
+                  onclick="resetBgImage()"
+                  class="text-xs font-bold text-desigual-red hover:underline"
+                >
+                  Restaurar fondo
+                </button>
+              </div>
+            </div>
+
+            <!-- Control 3: Dark Overlay Opacity -->
+            <div class="mb-5">
+              <div class="flex items-center justify-between mb-2">
+                <label for="overlay-slider" class="text-xs font-bold uppercase tracking-wider">
+                  Contraste capa oscura
+                </label>
+                <span id="overlay-value" class="text-xs font-bold bg-desigual-dark text-white px-2 py-0.5 rounded-full">40%</span>
+              </div>
+              <input
+                type="range"
+                id="overlay-slider"
+                min="0"
+                max="75"
+                value="40"
+                oninput="updateOverlay(this.value)"
+                class="w-full accent-desigual-red cursor-pointer"
+              />
+            </div>
+
+            <!-- Control 4: Survey URL Info & Copy -->
+            <div class="pt-4 border-t-2 border-neutral-200">
+              <label class="block text-xs font-bold uppercase tracking-wider mb-2">
+                Enlace vinculado al código QR
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="text"
+                  id="qr-url-input"
+                  readonly
+                  class="flex-1 px-3 py-2.5 rounded-xl border-2 border-desigual-dark bg-neutral-100 text-xs font-mono text-neutral-700 truncate"
+                />
+                <button
+                  onclick="copySurveyUrl()"
+                  class="px-4 py-2.5 rounded-xl bg-white border-2 border-desigual-dark text-xs font-bold hover:bg-desigual-lime transition-colors shrink-0 flex items-center gap-1.5"
+                >
+                  <i class="fa-regular fa-copy"></i>
+                  <span>Copiar</span>
+                </button>
+              </div>
+              <p class="text-[11px] text-neutral-500 mt-2">
+                <i class="fa-solid fa-circle-info mr-1"></i>
+                Al escanear este QR con cualquier móvil, se abrirá directamente la vista <code class="bg-neutral-200 px-1 rounded">?view=survey</code>.
+              </p>
+            </div>
+          </div>
+
+          <!-- Hidden High-Res Canvas for PNG Export -->
+          <canvas id="export-canvas" width="1200" height="1200" class="hidden"></canvas>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: ENCUESTA ANÓNIMA (VISTA DE EX-EMPLEADO)            -->
+    <!-- ========================================================= -->
+    <section id="tab-survey" class="tab-panel hidden">
+      <div class="max-w-2xl mx-auto">
+
+        <!-- Survey Form Card -->
+        <div id="survey-form-container" class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial overflow-hidden">
+          <!-- Colorful Editorial Header -->
+          <div class="bg-desigual-dark text-white p-6 sm:p-8 relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-desigual-red opacity-90"></div>
+            <div class="absolute right-12 -bottom-10 w-24 h-24 rounded-full bg-desigual-yellow opacity-90"></div>
+            <div class="relative z-10">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-desigual-lime text-desigual-dark text-[11px] font-bold uppercase tracking-wider mb-3">
+                <i class="fa-solid fa-shield-halved"></i>
+                100% Anónima · 2 minutos
+              </span>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-tight">
+                Gracias por tu etapa en Desigual
+              </h2>
+              <p class="text-sm text-neutral-300 mt-2 max-w-lg">
+                Tu opinión sincera nos ayuda a mejorar como equipo. No pedimos tu nombre ni tu correo electrónico.
+              </p>
+            </div>
+          </div>
+
+          <!-- Form Body -->
+          <form id="exit-survey-form" onsubmit="submitSurvey(event)" class="p-6 sm:p-8 space-y-7">
+
+            <!-- Question 1: Single Choice -->
+            <div>
+              <label class="block font-display font-bold text-base sm:text-lg mb-3">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-desigual-red text-white text-xs mr-2">1</span>
+                ¿Cuál es el motivo principal de tu salida de Desigual? <span class="text-desigual-red">*</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="reason" value="Oportunidad de crecimiento" required class="peer sr-only" />
+                  <div class="p-3.5 rounded-xl border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-yellow peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    🚀 Oportunidad de crecimiento
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="reason" value="Salario y beneficios" class="peer sr-only" />
+                  <div class="p-3.5 rounded-xl border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-yellow peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    💰 Salario y beneficios
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="reason" value="Conciliación laboral" class="peer sr-only" />
+                  <div class="p-3.5 rounded-xl border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-yellow peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    ⚖️ Conciliación laboral
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="reason" value="Ambiente o liderazgo" class="peer sr-only" />
+                  <div class="p-3.5 rounded-xl border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-yellow peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    🤝 Ambiente o liderazgo
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="reason" value="Cambio de sector o proyecto personal" class="peer sr-only" />
+                  <div class="p-3.5 rounded-xl border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-yellow peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    🎨 Cambio de sector / proyecto
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="reason" value="Otro" class="peer sr-only" />
+                  <div class="p-3.5 rounded-xl border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-yellow peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    ✨ Otro
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Question 2: 1-5 Rating -->
+            <div>
+              <label class="block font-display font-bold text-base sm:text-lg mb-3">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-desigual-dark text-white text-xs mr-2">2</span>
+                En una escala del 1 al 5, ¿cómo valorarías tu experiencia general trabajando en Desigual? <span class="text-desigual-red">*</span>
+              </label>
+              <div class="flex items-center justify-between gap-2 sm:gap-3" id="rating-buttons">
+                <label class="flex-1 cursor-pointer">
+                  <input type="radio" name="rating" value="1" required class="peer sr-only" />
+                  <div class="py-3.5 rounded-xl border-2 border-neutral-300 text-center font-display font-bold text-lg transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-red peer-checked:text-white peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    1
+                  </div>
+                </label>
+                <label class="flex-1 cursor-pointer">
+                  <input type="radio" name="rating" value="2" class="peer sr-only" />
+                  <div class="py-3.5 rounded-xl border-2 border-neutral-300 text-center font-display font-bold text-lg transition-all peer-checked:border-desigual-dark peer-checked:bg-orange-400 peer-checked:text-desigual-dark peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    2
+                  </div>
+                </label>
+                <label class="flex-1 cursor-pointer">
+                  <input type="radio" name="rating" value="3" class="peer sr-only" />
+                  <div class="py-3.5 rounded-xl border-2 border-neutral-300 text-center font-display font-bold text-lg transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-yellow peer-checked:text-desigual-dark peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    3
+                  </div>
+                </label>
+                <label class="flex-1 cursor-pointer">
+                  <input type="radio" name="rating" value="4" class="peer sr-only" />
+                  <div class="py-3.5 rounded-xl border-2 border-neutral-300 text-center font-display font-bold text-lg transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-lime peer-checked:text-desigual-dark peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    4
+                  </div>
+                </label>
+                <label class="flex-1 cursor-pointer">
+                  <input type="radio" name="rating" value="5" class="peer sr-only" />
+                  <div class="py-3.5 rounded-xl border-2 border-neutral-300 text-center font-display font-bold text-lg transition-all peer-checked:border-desigual-dark peer-checked:bg-emerald-500 peer-checked:text-white peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    5
+                  </div>
+                </label>
+              </div>
+              <div class="flex justify-between text-[11px] font-semibold text-neutral-500 mt-1.5 px-1">
+                <span>Muy negativa</span>
+                <span>Excelente</span>
+              </div>
+            </div>
+
+            <!-- Question 3: Multiple Selection -->
+            <div>
+              <label class="block font-display font-bold text-base sm:text-lg mb-1">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-desigual-yellow text-desigual-dark border border-desigual-dark text-xs mr-2">3</span>
+                ¿Qué aspecto valorarías mejor de tu etapa en la empresa?
+              </label>
+              <p class="text-xs text-neutral-500 mb-3">Puedes seleccionar varias opciones.</p>
+              <div class="flex flex-wrap gap-2">
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="best" value="Cultura y creatividad" class="peer sr-only" />
+                  <div class="px-4 py-2 rounded-full border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-lime peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    Cultura y creatividad
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="best" value="Compañeros y equipo" class="peer sr-only" />
+                  <div class="px-4 py-2 rounded-full border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-lime peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    Compañeros y equipo
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="best" value="Flexibilidad" class="peer sr-only" />
+                  <div class="px-4 py-2 rounded-full border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-lime peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    Flexibilidad
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="best" value="Formación" class="peer sr-only" />
+                  <div class="px-4 py-2 rounded-full border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-lime peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    Formación
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="best" value="Descuentos y beneficios" class="peer sr-only" />
+                  <div class="px-4 py-2 rounded-full border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-lime peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    Descuentos y beneficios
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="best" value="Otro" class="peer sr-only" />
+                  <div class="px-4 py-2 rounded-full border-2 border-neutral-300 text-sm font-semibold transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-lime peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    Otro
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Question 4: Recommend -->
+            <div>
+              <label class="block font-display font-bold text-base sm:text-lg mb-3">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-desigual-lime text-desigual-dark border border-desigual-dark text-xs mr-2">4</span>
+                ¿Recomendarías Desigual como lugar de trabajo a un amigo o colega? <span class="text-desigual-red">*</span>
+              </label>
+              <div class="grid grid-cols-3 gap-3">
+                <label class="cursor-pointer">
+                  <input type="radio" name="recommend" value="Sí" required class="peer sr-only" />
+                  <div class="py-3.5 rounded-xl border-2 border-neutral-300 text-center font-bold text-sm transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-lime peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    👍 Sí
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="recommend" value="Tal vez" class="peer sr-only" />
+                  <div class="py-3.5 rounded-xl border-2 border-neutral-300 text-center font-bold text-sm transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-yellow peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    🤔 Tal vez
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="recommend" value="No" class="peer sr-only" />
+                  <div class="py-3.5 rounded-xl border-2 border-neutral-300 text-center font-bold text-sm transition-all peer-checked:border-desigual-dark peer-checked:bg-desigual-red peer-checked:text-white peer-checked:shadow-editorial-sm hover:border-desigual-dark">
+                    👎 No
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Question 5: Open Feedback -->
+            <div>
+              <label for="improvement-text" class="block font-display font-bold text-base sm:text-lg mb-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-desigual-dark text-white text-xs mr-2">5</span>
+                ¿Qué oportunidad de mejora nos darías para seguir creciendo como equipo?
+              </label>
+              <textarea
+                id="improvement-text"
+                name="comment"
+                rows="3"
+                placeholder="Opcional: comparte cualquier idea, sugerencia o aprendizaje..."
+                class="w-full px-4 py-3 rounded-xl border-2 border-desigual-dark bg-desigual-light text-sm focus:outline-none focus:ring-2 focus:ring-desigual-red resize-none"
+              ></textarea>
+            </div>
+
+            <!-- Submit Button -->
+            <button
+              type="submit"
+              class="w-full py-4 rounded-2xl bg-desigual-dark text-white font-display font-bold text-base tracking-wide border-2 border-desigual-dark shadow-editorial-sm hover:bg-desigual-red hover:translate-y-[-2px] hover:shadow-editorial active:translate-y-0 transition-all flex items-center justify-center gap-2"
+            >
+              <span>Enviar encuesta anónima</span>
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </form>
+        </div>
+
+        <!-- Thank You State (Hidden initially) -->
+        <div id="survey-thanks-container" class="hidden bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial p-8 sm:p-12 text-center">
+          <div class="w-20 h-20 rounded-3xl bg-desigual-lime border-2 border-desigual-dark shadow-editorial-sm flex items-center justify-center mx-auto mb-6 text-4xl">
+            🎉
+          </div>
+          <h2 class="font-display font-bold text-3xl tracking-tight mb-3">¡Muchas gracias por tu tiempo!</h2>
+          <p class="text-neutral-600 text-sm sm:text-base max-w-md mx-auto mb-8">
+            Tu respuesta se ha guardado de forma <strong>100% anónima</strong>. ¡Te deseamos lo mejor en tu próxima aventura profesional!
+          </p>
+          <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              onclick="resetSurveyForm()"
+              class="px-6 py-3 rounded-xl bg-desigual-yellow text-desigual-dark font-bold text-sm border-2 border-desigual-dark shadow-editorial-sm hover:translate-y-[-1px] transition-all"
+            >
+              Enviar otra respuesta
+            </button>
+            <button
+              onclick="switchTab('qr')"
+              class="px-6 py-3 rounded-xl bg-white text-desigual-dark font-bold text-sm border-2 border-desigual-dark hover:bg-neutral-100 transition-all"
+            >
+              Volver a la Tarjeta QR
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: PANEL DE ADMINISTRADOR (PROTEGIDO CON CONTRASEÑA)  -->
+    <!-- ========================================================= -->
+    <section id="tab-admin" class="tab-panel hidden">
+
+      <!-- Admin Login View -->
+      <div id="admin-login-view" class="max-w-md mx-auto mt-4 sm:mt-10">
+        <div class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial p-7 sm:p-8">
+          <div class="w-14 h-14 rounded-2xl bg-desigual-dark text-desigual-yellow border-2 border-desigual-dark flex items-center justify-center text-2xl mb-5 shadow-editorial-sm">
+            <i class="fa-solid fa-lock"></i>
+          </div>
+          <h2 class="font-display font-bold text-2xl tracking-tight">Acceso Administrador</h2>
+          <p class="text-sm text-neutral-600 mt-1 mb-6">
+            Introduce la contraseña para consultar los resultados y métricas de las encuestas de salida.
+          </p>
+
+          <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+            <div>
+              <label for="admin-password" class="block text-xs font-bold uppercase tracking-wider mb-1.5">Contraseña</label>
+              <input
+                type="password"
+                id="admin-password"
+                required
+                placeholder="Introduce la contraseña..."
+                class="w-full px-4 py-3 rounded-xl border-2 border-desigual-dark bg-desigual-light font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-desigual-red"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3.5 rounded-xl bg-desigual-dark text-white font-bold text-sm border-2 border-desigual-dark shadow-editorial-sm hover:bg-desigual-red transition-all flex items-center justify-center gap-2"
+            >
+              <span>Entrar al Dashboard</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </form>
+
+          <!-- Discreet Demo Password Helper -->
+          <div class="mt-6 pt-4 border-t border-neutral-200 text-center">
+            <p class="text-[11px] text-neutral-500">
+              Nota demo · Contraseña: <code class="bg-desigual-yellow/70 text-desigual-dark font-bold px-2 py-0.5 rounded border border-desigual-dark/30 select-all">desigual2026</code>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Dashboard View (Hidden until authenticated) -->
+      <div id="admin-dashboard-view" class="hidden space-y-6">
+
+        <!-- Dashboard Header Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-3xl border-2 border-desigual-dark shadow-editorial-sm">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-display font-bold text-2xl tracking-tight">Dashboard de Resultados</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-desigual-lime border border-desigual-dark text-[11px] font-bold uppercase">En vivo</span>
+            </div>
+            <p class="text-xs text-neutral-500 mt-0.5">Resumen ejecutivo de encuestas de salida · Desigual Iberia</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              onclick="addDemoResponse()"
+              class="px-3.5 py-2 rounded-xl bg-desigual-yellow text-desigual-dark text-xs font-bold border-2 border-desigual-dark hover:brightness-95 transition-all flex items-center gap-1.5"
+              title="Añadir una respuesta aleatoria de prueba"
+            >
+              <i class="fa-solid fa-plus"></i>
+              <span>Añadir demo</span>
+            </button>
+            <button
+              onclick="exportCSV()"
+              class="px-3.5 py-2 rounded-xl bg-white text-desigual-dark text-xs font-bold border-2 border-desigual-dark hover:bg-desigual-lime transition-all flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-file-csv"></i>
+              <span>Exportar CSV</span>
+            </button>
+            <button
+              onclick="clearAllResponses()"
+              class="px-3.5 py-2 rounded-xl bg-white text-desigual-red text-xs font-bold border-2 border-desigual-dark hover:bg-red-50 transition-all flex items-center gap-1.5"
+              title="Borrar todas las respuestas"
+            >
+              <i class="fa-solid fa-trash-can"></i>
+              <span>Vaciar</span>
+            </button>
+            <button
+              onclick="handleAdminLogout()"
+              class="px-3.5 py-2 rounded-xl bg-desigual-dark text-white text-xs font-bold border-2 border-desigual-dark hover:bg-desigual-red transition-all flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Salir</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Cards Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial-sm p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Total Respuestas</span>
+              <span class="w-8 h-8 rounded-xl bg-desigual-yellow border border-desigual-dark flex items-center justify-center text-sm">
+                <i class="fa-solid fa-users"></i>
+              </span>
+            </div>
+            <div id="kpi-total" class="font-display font-bold text-4xl tracking-tight">0</div>
+            <p class="text-[11px] font-medium text-neutral-500 mt-1">Encuestas anónimas recibidas</p>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial-sm p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Valoración Media</span>
+              <span class="w-8 h-8 rounded-xl bg-desigual-lime border border-desigual-dark flex items-center justify-center text-sm">
+                <i class="fa-solid fa-star"></i>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span id="kpi-avg" class="font-display font-bold text-4xl tracking-tight">0.0</span>
+              <span class="text-sm font-bold text-neutral-400">/ 5</span>
+            </div>
+            <p class="text-[11px] font-medium text-neutral-500 mt-1">Experiencia general en la empresa</p>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial-sm p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Recomendaría</span>
+              <span class="w-8 h-8 rounded-xl bg-emerald-400 border border-desigual-dark flex items-center justify-center text-sm">
+                <i class="fa-solid fa-thumbs-up"></i>
+              </span>
+            </div>
+            <div id="kpi-recommend" class="font-display font-bold text-4xl tracking-tight">0%</div>
+            <p class="text-[11px] font-medium text-neutral-500 mt-1">Responderían "Sí" a un amigo</p>
+          </div>
+
+          <div class="bg-desigual-dark text-white rounded-3xl border-2 border-desigual-dark shadow-editorial-sm p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-300">Motivo Principal</span>
+              <span class="w-8 h-8 rounded-xl bg-desigual-red border border-white/20 flex items-center justify-center text-sm text-white">
+                <i class="fa-solid fa-fire"></i>
+              </span>
+            </div>
+            <div id="kpi-top-reason" class="font-display font-bold text-xl leading-tight mt-1 line-clamp-2">—</div>
+            <p class="text-[11px] font-medium text-neutral-400 mt-1">Causa más frecuente</p>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial-sm p-6">
+            <h3 class="font-display font-bold text-lg mb-4 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-desigual-red border border-desigual-dark"></span>
+              Distribución de motivos de salida
+            </h3>
+            <div class="relative h-[260px] flex items-center justify-center">
+              <canvas id="reasonsChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial-sm p-6">
+            <h3 class="font-display font-bold text-lg mb-4 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-desigual-lime border border-desigual-dark"></span>
+              Puntuación de experiencia general (1–5)
+            </h3>
+            <div class="relative h-[260px]">
+              <canvas id="ratingsChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Responses Table Card -->
+        <div class="bg-white rounded-3xl border-2 border-desigual-dark shadow-editorial-sm overflow-hidden">
+          <div class="p-5 border-b-2 border-desigual-dark flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <h3 class="font-display font-bold text-lg">Detalle de respuestas</h3>
+            <div class="flex items-center gap-2">
+              <label for="filter-reason" class="text-xs font-bold uppercase text-neutral-500">Filtrar:</label>
+              <select
+                id="filter-reason"
+                onchange="renderAdminDashboard()"
+                class="px-3 py-2 rounded-xl border-2 border-desigual-dark bg-desigual-light text-xs font-bold focus:outline-none"
+              >
+                <option value="ALL">Todos los motivos</option>
+                <option value="Oportunidad de crecimiento">Oportunidad de crecimiento</option>
+                <option value="Salario y beneficios">Salario y beneficios</option>
+                <option value="Conciliación laboral">Conciliación laboral</option>
+                <option value="Ambiente o liderazgo">Ambiente o liderazgo</option>
+                <option value="Cambio de sector o proyecto personal">Cambio de sector / proyecto</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-desigual-light border-b-2 border-desigual-dark text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                  <th class="py-3.5 px-4">Fecha</th>
+                  <th class="py-3.5 px-4">Motivo principal</th>
+                  <th class="py-3.5 px-4 text-center">Valoración</th>
+                  <th class="py-3.5 px-4">Lo mejor</th>
+                  <th class="py-3.5 px-4 text-center">Recomienda</th>
+                  <th class="py-3.5 px-4">Oportunidad de mejora</th>
+                </tr>
+              </thead>
+              <tbody id="responses-table-body" class="divide-y divide-neutral-200 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+          <div id="table-empty-state" class="hidden p-10 text-center text-neutral-500 text-sm font-medium">
+            No hay respuestas que coincidan con este filtro.
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t-2 border-desigual-dark bg-white py-4 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-medium text-neutral-500">
+      <span><strong>Desigual · Exit Survey Hub</strong> — Prototipo interactivo de Cultura &amp; Talento</span>
+      <span>Datos almacenados localmente en el navegador</span>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'desigual_exit_survey_responses_v1';
+    const ADMIN_PASSWORD = 'desigual2026';
+
+    let isAdminLoggedIn = false;
+    let currentBgDataUrl = null; // null means use default editorial gradient
+    let currentOverlayOpacity = 0.40;
+    let qrInstance = null;
+    let reasonsChartInstance = null;
+    let ratingsChartInstance = null;
+
+    // 5 Realistic Seed Responses (loaded only if storage is empty)
+    const SEED_RESPONSES = [
+      {
+        id: 'seed-1',
+        date: '2026-12-10',
+        reason: 'Oportunidad de crecimiento',
+        rating: 4,
+        best: ['Cultura y creatividad', 'Compañeros y equipo'],
+        recommend: 'Sí',
+        comment: 'Me encantó el ambiente creativo y la libertad para proponer ideas en tienda. Me voy por un puesto de coordinación en otra empresa.'
+      },
+      {
+        id: 'seed-2',
+        date: '2026-12-12',
+        reason: 'Salario y beneficios',
+        rating: 3,
+        best: ['Descuentos y beneficios', 'Compañeros y equipo'],
+        recommend: 'Tal vez',
+        comment: 'Revisar las bandas salariales y el plan de incentivos en picos de campaña ayudaría mucho a retener talento.'
+      },
+      {
+        id: 'seed-3',
+        date: '2026-12-14',
+        reason: 'Conciliación laboral',
+        rating: 4,
+        best: ['Flexibilidad', 'Cultura y creatividad'],
+        recommend: 'Sí',
+        comment: 'Los equipos son increíbles. Un poco más de previsibilidad en los turnos de fin de semana lo haría perfecto.'
+      },
+      {
+        id: 'seed-4',
+        date: '2026-12-15',
+        reason: 'Cambio de sector o proyecto personal',
+        rating: 5,
+        best: ['Cultura y creatividad', 'Formación', 'Compañeros y equipo'],
+        recommend: 'Sí',
+        comment: 'Una etapa inolvidable, aprendí muchísimo de visual merchandising. Emprendo mi propio estudio creativo.'
+      },
+      {
+        id: 'seed-5',
+        date: '2026-12-16',
+        reason: 'Oportunidad de crecimiento',
+        rating: 2,
+        best: ['Descuentos y beneficios'],
+        recommend: 'No',
+        comment: 'Faltan planes de carrera claros y más feedback continuo por parte de los responsables.'
+      }
+    ];
+
+    // ---------------------------
+    // INITIALIZATION
+    // ---------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      ensureSeedData();
+      initQRGenerator();
+      setupDropzone();
+
+      // Check URL parameter ?view=survey
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'survey') {
+        switchTab('survey');
+      } else {
+        switchTab('qr');
+      }
+    });
+
+    function ensureSeedData() {
+      try {
+        const existing = localStorage.getItem(STORAGE_KEY);
+        if (!existing) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_RESPONSES));
+        }
+      } catch (e) {
+        console.warn('Error accessing localStorage:', e);
+      }
+    }
+
+    function getResponses() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveResponses(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {
+        showToast('Error al guardar los datos en el navegador', 'error');
+      }
+    }
+
+    // ---------------------------
+    // TOAST NOTIFICATIONS
+    // ---------------------------
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-desigual-red text-white' : (type === 'info' ? 'bg-desigual-yellow text-desigual-dark' : 'bg-desigual-dark text-white');
+      const icon = type === 'error' ? 'fa-circle-exclamation' : (type === 'info' ? 'fa-circle-info' : 'fa-circle-check');
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border-2 border-desigual-dark shadow-editorial-sm font-bold text-xs sm:text-sm ${bgClass} transition-all duration-300`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ---------------------------
+    // TAB NAVIGATION
+    // ---------------------------
+    function switchTab(tabName) {
+      const tabs = ['qr', 'survey', 'admin'];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('bg-desigual-dark', 'text-white', 'shadow-editorial-sm');
+          btn.classList.remove('bg-white', 'text-desigual-dark');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('bg-desigual-dark', 'text-white', 'shadow-editorial-sm');
+          btn.classList.add('bg-white', 'text-desigual-dark');
+        }
+      });
+
+      if (tabName === 'admin' && isAdminLoggedIn) {
+        renderAdminDashboard();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---------------------------
+    // TAB 1: QR CARD GENERATOR
+    // ---------------------------
+    function getSurveyUrl() {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      return `${base}?view=survey`;
+    }
+
+    function initQRGenerator() {
+      const url = getSurveyUrl();
+      document.getElementById('qr-url-input').value = url;
+
+      const qrCanvas = document.getElementById('qr-canvas');
+      qrInstance = new QRious({
+        element: qrCanvas,
+        value: url,
+        size: 196,
+        level: 'H',
+        foreground: '#0D0D0D',
+        background: '#FFFFFF'
+      });
+    }
+
+    function updateCardTitle(value) {
+      const display = document.getElementById('card-title-display');
+      display.textContent = value.trim() || 'EXIT SURVEY IBERIA';
+    }
+
+    function updateOverlay(val) {
+      currentOverlayOpacity = parseInt(val, 10) / 100;
+      document.getElementById('overlay-value').textContent = `${val}%`;
+      document.getElementById('card-overlay').style.backgroundColor = `rgba(0, 0, 0, ${currentOverlayOpacity})`;
+    }
+
+    function handleBgUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      loadImageFile(file);
+    }
+
+    function loadImageFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Por favor selecciona un archivo de imagen válido', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        currentBgDataUrl = e.target.result;
+        const imgEl = document.getElementById('card-bg-img');
+        const defaultBg = document.getElementById('card-bg-default');
+        imgEl.src = currentBgDataUrl;
+        imgEl.classList.remove('hidden');
+        defaultBg.classList.add('hidden');
+        document.getElementById('bg-filename').textContent = file.name;
+        showToast('Imagen de fondo cargada correctamente');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetBgImage() {
+      currentBgDataUrl = null;
+      const imgEl = document.getElementById('card-bg-img');
+      const defaultBg = document.getElementById('card-bg-default');
+      imgEl.classList.add('hidden');
+      imgEl.src = '';
+      defaultBg.classList.remove('hidden');
+      document.getElementById('bg-filename').textContent = 'Fondo editorial por defecto (SS26)';
+      document.getElementById('bg-file-input').value = '';
+      showToast('Fondo editorial restaurado', 'info');
+    }
+
+    function setupDropzone() {
+      const dz = document.getElementById('dropzone');
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dz.classList.add('dropzone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dz.classList.remove('dropzone-active');
+        });
+      });
+      dz.addEventListener('drop', (e) => {
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) {
+          loadImageFile(files[0]);
+        }
+      });
+    }
+
+    function copySurveyUrl() {
+      const input = document.getElementById('qr-url-input');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Enlace de la encuesta copiado');
+      } catch (err) {
+        showToast('No se pudo copiar el enlace', 'error');
+      }
+    }
+
+    // Export high-resolution 1200x1200 PNG combining background, overlay, title, and QR
+    function downloadCardPNG() {
+      const canvas = document.getElementById('export-canvas');
+      const ctx = canvas.getContext('2d');
+      const SIZE = 1200;
+      canvas.width = SIZE;
+      canvas.height = SIZE;
+
+      const drawForeground = () => {
+        // Dark overlay
+        ctx.fillStyle = `rgba(0, 0, 0, ${currentOverlayOpacity})`;
+        ctx.fillRect(0, 0, SIZE, SIZE);
+
+        // Title at top
+        const title = (document.getElementById('card-title-input').value.trim() || 'EXIT SURVEY IBERIA').toUpperCase();
+        ctx.save();
+        ctx.font = '700 62px "Space Grotesk", "Inter", sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 6;
+        ctx.fillText(title, SIZE / 2, 165, SIZE - 120);
+        ctx.restore();
+
+        // Rounded white box for QR
+        const boxSize = 620;
+        const boxX = (SIZE - boxSize) / 2;
+        const boxY = (SIZE - boxSize) / 2 + 55;
+        const radius = 58;
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = 45;
+        ctx.shadowOffsetY = 18;
+        ctx.fillStyle = '#FFFFFF';
+        roundRect(ctx, boxX, boxY, boxSize, boxSize, radius);
+        ctx.fill();
+        ctx.restore();
+
+        // Generate crisp high-res QR directly on an offscreen canvas
+        const tempQr = new QRious({
+          value: getSurveyUrl(),
+          size: 510,
+          level: 'H',
+          foreground: '#0D0D0D',
+          background: '#FFFFFF'
+        });
+        ctx.drawImage(tempQr.canvas, (SIZE - 510) / 2, boxY + (boxSize - 510) / 2, 510, 510);
+
+        // Bottom pill tag
+        ctx.save();
+        ctx.font = '700 22px "Inter", sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.textAlign = 'center';
+        ctx.fillText('DESIGUAL · ESCANEA PARA OPINAR', SIZE / 2, SIZE - 70);
+        ctx.restore();
+
+        // Trigger download
+        const link = document.createElement('a');
+        const safeName = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'desigual-exit-survey';
+        link.download = `${safeName}-qr.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Tarjeta QR descargada en alta resolución');
+      };
+
+      if (currentBgDataUrl) {
+        const img = new Image();
+        img.onload = () => {
+          // Cover crop logic (object-fit: cover)
+          const imgRatio = img.width / img.height;
+          let sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (imgRatio > 1) {
+            sw = img.height;
+            sx = (img.width - sw) / 2;
+          } else {
+            sh = img.width;
+            sy = (img.height - sh) / 2;
+          }
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, SIZE, SIZE);
+          drawForeground();
+        };
+        img.onerror = () => {
+          drawDefaultEditorialBg(ctx, SIZE);
+          drawForeground();
+        };
+        img.src = currentBgDataUrl;
+      } else {
+        drawDefaultEditorialBg(ctx, SIZE);
+        drawForeground();
+      }
+    }
+
+    function drawDefaultEditorialBg(ctx, size) {
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#1a1a1a');
+      grad.addColorStop(1, '#3d2c2e');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      const blobs = [
+        { x: size * 0.2, y: size * 0.2, r: size * 0.55, color: 'rgba(230, 46, 45, 0.85)' },
+        { x: size * 0.85, y: size * 0.15, r: size * 0.45, color: 'rgba(255, 230, 0, 0.75)' },
+        { x: size * 0.5, y: size * 0.9, r: size * 0.55, color: 'rgba(185, 242, 39, 0.70)' },
+      ];
+      blobs.forEach(b => {
+        const rg = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r);
+        rg.addColorStop(0, b.color);
+        rg.addColorStop(1, 'transparent');
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, size, size);
+      });
+
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.font = '700 260px "Space Grotesk", "Inter", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText('SS26', 20, 220);
+      ctx.fillStyle = '#FFE600';
+      ctx.textAlign = 'right';
+      ctx.fillText('FUN', size - 20, size - 40);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // ---------------------------
+    // TAB 2: ANONYMOUS SURVEY
+    // ---------------------------
+    function submitSurvey(event) {
+      event.preventDefault();
+      const form = event.target;
+      const formData = new FormData(form);
+
+      const reason = formData.get('reason');
+      const rating = parseInt(formData.get('rating'), 10);
+      const best = formData.getAll('best');
+      const recommend = formData.get('recommend');
+      const comment = (formData.get('comment') || '').trim();
+
+      const newEntry = {
+        id: 'resp-' + Date.now(),
+        date: new Date().toISOString().split('T')[0],
+        reason,
+        rating,
+        best,
+        recommend,
+        comment
+      };
+
+      const responses = getResponses();
+      responses.unshift(newEntry);
+      saveResponses(responses);
+
+      document.getElementById('survey-form-container').classList.add('hidden');
+      document.getElementById('survey-thanks-container').classList.remove('hidden');
+      showToast('¡Encuesta enviada de forma anónima!');
+    }
+
+    function resetSurveyForm() {
+      document.getElementById('exit-survey-form').reset();
+      document.getElementById('survey-thanks-container').classList.add('hidden');
+      document.getElementById('survey-form-container').classList.remove('hidden');
+    }
+
+    // ---------------------------
+    // TAB 3: ADMIN AUTH & DASHBOARD
+    // ---------------------------
+    function handleAdminLogin(event) {
+      event.preventDefault();
+      const input = document.getElementById('admin-password');
+      if (input.value === ADMIN_PASSWORD) {
+        isAdminLoggedIn = true;
+        input.value = '';
+        document.getElementById('admin-login-view').classList.add('hidden');
+        document.getElementById('admin-dashboard-view').classList.remove('hidden');
+        document.getElementById('nav-admin-icon').className = 'fa-solid fa-lock-open text-desigual-lime';
+        renderAdminDashboard();
+        showToast('Sesión iniciada como Administrador');
+      } else {
+        showToast('Contraseña incorrecta. Prueba con desigual2026', 'error');
+        input.select();
+      }
+    }
+
+    function handleAdminLogout() {
+      isAdminLoggedIn = false;
+      document.getElementById('admin-dashboard-view').classList.add('hidden');
+      document.getElementById('admin-login-view').classList.remove('hidden');
+      document.getElementById('nav-admin-icon').className = 'fa-solid fa-lock';
+      showToast('Sesión cerrada', 'info');
+    }
+
+    function renderAdminDashboard() {
+      const all = getResponses();
+      const filter = document.getElementById('filter-reason').value;
+      const filtered = filter === 'ALL' ? all : all.filter(r => r.reason === filter);
+
+      // KPIs (always based on all responses for accurate executive overview)
+      document.getElementById('kpi-total').textContent = all.length;
+
+      if (all.length > 0) {
+        const avg = all.reduce((acc, r) => acc + Number(r.rating), 0) / all.length;
+        document.getElementById('kpi-avg').textContent = avg.toFixed(1);
+
+        const recYes = all.filter(r => r.recommend === 'Sí').length;
+        document.getElementById('kpi-recommend').textContent = `${Math.round((recYes / all.length) * 100)}%`;
+
+        const counts = {};
+        all.forEach(r => { counts[r.reason] = (counts[r.reason] || 0) + 1; });
+        const topReason = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+        document.getElementById('kpi-top-reason').textContent = topReason;
+      } else {
+        document.getElementById('kpi-avg').textContent = '0.0';
+        document.getElementById('kpi-recommend').textContent = '0%';
+        document.getElementById('kpi-top-reason').textContent = '—';
+      }
+
+      renderCharts(all);
+      renderTable(filtered);
+    }
+
+    function renderCharts(responses) {
+      // 1. Reasons Doughnut Chart
+      const reasonCounts = {};
+      responses.forEach(r => {
+        reasonCounts[r.reason] = (reasonCounts[r.reason] || 0) + 1;
+      });
+      const rLabels = Object.keys(reasonCounts);
+      const rData = Object.values(reasonCounts);
+
+      const reasonsCtx = document.getElementById('reasonsChart').getContext('2d');
+      if (reasonsChartInstance) reasonsChartInstance.destroy();
+      reasonsChartInstance = new Chart(reasonsCtx, {
+        type: 'doughnut',
+        data: {
+          labels: rLabels.length ? rLabels : ['Sin datos'],
+          datasets: [{
+            data: rData.length ? rData : [1],
+            backgroundColor: rData.length
+              ? ['#E62E2D', '#FFE600', '#B9F227', '#0D0D0D', '#FF7A00', '#6366F1']
+              : ['#E5E7EB'],
+            borderWidth: 2,
+            borderColor: '#0D0D0D',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                boxWidth: 12,
+                padding: 12,
+                font: { family: 'Inter', weight: '600', size: 11 }
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Ratings Bar Chart (1 to 5)
+      const ratingBins = [0, 0, 0, 0, 0];
+      responses.forEach(r => {
+        const idx = Math.min(5, Math.max(1, Number(r.rating))) - 1;
+        ratingBins[idx]++;
+      });
+
+      const ratingsCtx = document.getElementById('ratingsChart').getContext('2d');
+      if (ratingsChartInstance) ratingsChartInstance.destroy();
+      ratingsChartInstance = new Chart(ratingsCtx, {
+        type: 'bar',
+        data: {
+          labels: ['1 ★', '2 ★', '3 ★', '4 ★', '5 ★'],
+          datasets: [{
+            label: 'Respuestas',
+            data: ratingBins,
+            backgroundColor: ['#E62E2D', '#FF9F1C', '#FFE600', '#B9F227', '#10B981'],
+            borderColor: '#0D0D0D',
+            borderWidth: 2,
+            borderRadius: 10,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { stepSize: 1, font: { family: 'Inter', weight: '600' } },
+              grid: { color: 'rgba(0,0,0,0.06)' }
+            },
+            x: {
+              ticks: { font: { family: 'Space Grotesk', weight: '700', size: 13 } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('responses-table-body');
+      const emptyState = document.getElementById('table-empty-state');
+      tbody.innerHTML = '';
+
+      if (list.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      list.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-desigual-light/70 transition-colors';
+
+        const bestBadges = (r.best || []).length
+          ? r.best.map(b => `<span class="inline-block px-2 py-0.5 rounded-full bg-neutral-100 border border-neutral-300 text-[11px] font-semibold mr-1 mb-1">${escapeHtml(b)}</span>`).join('')
+          : '<span class="text-neutral-400 text-xs">—</span>';
+
+        const recBadge = r.recommend === 'Sí'
+          ? '<span class="px-2.5 py-1 rounded-full bg-desigual-lime border border-desigual-dark text-[11px] font-bold">Sí</span>'
+          : (r.recommend === 'Tal vez'
+            ? '<span class="px-2.5 py-1 rounded-full bg-desigual-yellow border border-desigual-dark text-[11px] font-bold">Tal vez</span>'
+            : '<span class="px-2.5 py-1 rounded-full bg-desigual-red text-white border border-desigual-dark text-[11px] font-bold">No</span>');
+
+        const ratingBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-lg font-display font-bold text-sm border border-desigual-dark ${r.rating >= 4 ? 'bg-desigual-lime' : (r.rating === 3 ? 'bg-desigual-yellow' : 'bg-desigual-red text-white')}">${r.rating}</span>`;
+
+        tr.innerHTML = `
+          <td class="py-3.5 px-4 whitespace-nowrap text-xs font-mono text-neutral-600">${escapeHtml(r.date)}</td>
+          <td class="py-3.5 px-4 font-bold text-xs sm:text-sm">${escapeHtml(r.reason)}</td>
+          <td class="py-3.5 px-4 text-center">${ratingBadge}</td>
+          <td class="py-3.5 px-4 max-w-[200px]">${bestBadges}</td>
+          <td class="py-3.5 px-4 text-center">${recBadge}</td>
+          <td class="py-3.5 px-4 text-xs text-neutral-700 max-w-[280px]">${r.comment ? escapeHtml(r.comment) : '<span class="text-neutral-400 italic">Sin comentario</span>'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function addDemoResponse() {
+      const reasons = [
+        'Oportunidad de crecimiento',
+        'Salario y beneficios',
+        'Conciliación laboral',
+        'Ambiente o liderazgo',
+        'Cambio de sector o proyecto personal'
+      ];
+      const bestPool = ['Cultura y creatividad', 'Compañeros y equipo', 'Flexibilidad', 'Formación', 'Descuentos y beneficios'];
+      const comments = [
+        'Más formación digital y oportunidades de movilidad interna entre tiendas.',
+        'El equipo es lo mejor de Desigual sin duda.',
+        'Mejorar la comunicación entre central y retail.',
+        'Me voy con muy buenos recuerdos y grandes compañeros.'
+      ];
+      const recs = ['Sí', 'Sí', 'Tal vez', 'No'];
+
+      const sample = {
+        id: 'demo-' + Date.now(),
+        date: new Date().toISOString().split('T')[0],
+        reason: reasons[Math.floor(Math.random() * reasons.length)],
+        rating: Math.floor(Math.random() * 4) + 2,
+        best: [bestPool[Math.floor(Math.random() * bestPool.length)]],
+        recommend: recs[Math.floor(Math.random() * recs.length)],
+        comment: comments[Math.floor(Math.random() * comments.length)]
+      };
+
+      const list = getResponses();
+      list.unshift(sample);
+      saveResponses(list);
+      renderAdminDashboard();
+      showToast('Respuesta de prueba añadida');
+    }
+
+    function clearAllResponses() {
+      saveResponses([]);
+      renderAdminDashboard();
+      showToast('Todas las respuestas han sido eliminadas', 'info');
+    }
+
+    function exportCSV() {
+      const list = getResponses();
+      if (list.length === 0) {
+        showToast('No hay respuestas para exportar', 'error');
+        return;
+      }
+      const headers = ['Fecha', 'Motivo principal', 'Valoración (1-5)', 'Lo mejor', 'Recomendaría', 'Comentario'];
+      const rows = list.map(r => [
+        r.date,
+        `"${(r.reason || '').replace(/"/g, '""')}"`,
+        r.rating,
+        `"${(r.best || []).join('; ').replace(/"/g, '""')}"`,
+        r.recommend,
+        `"${(r.comment || '').replace(/"/g, '""')}"`
+      ]);
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desigual-exit-survey-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV exportado correctamente');
+    }
+  </script>
+</body>
+</html>
